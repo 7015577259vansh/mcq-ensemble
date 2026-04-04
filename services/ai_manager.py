@@ -3,10 +3,11 @@ from collections import defaultdict
 from services.utils import extract_option
 
 WEIGHTS = {
-    "gemini": 0.45,
-    "mistral": 0.35,
+    "gemini": 0.30,
+    "mistral": 0.25,
     "groq": 0.15,
-    "cohere": 0.05,
+    "cohere": 0.10,
+    "openrouter": 0.20,
 }
 
 async def get_final_answer(ai_tasks, debug=False):

@@ -1,31 +1,48 @@
 import os
 import httpx
+from dotenv import load_dotenv
+load_dotenv(override=True)
 
-OPENROUTER_KEY = os.getenv("OPENROUTER_API_KEY")
+async def ask_openrouter(question: str, options: dict) -> str:
+    OPENROUTER_KEY = os.getenv("OPENROUTER_API_KEY")
+    print("Using key:", OPENROUTER_KEY[:20] if OPENROUTER_KEY else "None")
 
-HEADERS = {
-    "Authorization": f"Bearer {OPENROUTER_KEY}",
-    "HTTP-Referer": "http://localhost",
-    "X-Title": "MCQ-Ensemble",
-    "Content-Type": "application/json"
-}
+    prompt = f"""Answer this MCQ. Reply ONLY with the option letter (A/B/C/D). Nothing else.
 
-async def call_openrouter(model: str, prompt: str) -> str:
+{question}"""
+
     payload = {
-        "model": model,
+        "model": "google/gemma-3n-e2b-it:free",
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0
     }
 
-    async with httpx.AsyncClient(timeout=30) as client:
-        r = await client.post(
-            "https://openrouter.ai/api/v1/chat/completions",
-            headers=HEADERS,
-            json=payload
-        )
-        data = r.json()
+    headers = {
+        "Authorization": f"Bearer {OPENROUTER_KEY}",
+        "HTTP-Referer": "http://localhost:3000",
+        "X-Title": "MCQ-Ensemble",
+        "Content-Type": "application/json"
+    }
 
     try:
-        return data["choices"][0]["message"]["content"].strip()[0]
-    except:
+        async with httpx.AsyncClient(timeout=60) as client:
+            r = await client.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers=headers,
+                json=payload
+            )
+            data = r.json()
+
+            # Safe extraction
+            if "choices" in data and len(data["choices"]) > 0:
+                content = data["choices"][0]["message"]["content"].strip()
+                for char in content:
+                    if char.upper() in ["A", "B", "C", "D"]:
+                        return char.upper()
+            
+            print("OpenRouter error:", data)
+            return "ERROR"
+
+    except Exception as e:
+        print(f"OpenRouter error: {e}")
         return "ERROR"
